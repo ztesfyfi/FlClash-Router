@@ -1,0 +1,25 @@
+#!/bin/sh /etc/rc.common
+USE_PROCD=1
+START=95
+STOP=10
+start_service() {
+	[ -x /usr/bin/flclash-routerd ] || return 1
+	mkdir -p /etc/flclash-router /var/run/flclash-router
+	[ -f /etc/flclash-router/config.json ] || cat > /etc/flclash-router/config.json <<'EOF'
+{"listen":"127.0.0.1:9099","core_binary":"/usr/bin/flclash-core","core_home":"/etc/flclash-router","core_socket":"/var/run/flclash-router/core.sock","config_file":"/etc/flclash-router/config.yaml","startup_core":false}
+EOF
+	[ -f /etc/flclash-router/config.yaml ] || cat > /etc/flclash-router/config.yaml <<'EOF'
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+external-controller: 127.0.0.1:9090
+EOF
+	procd_open_instance
+	procd_set_param command /usr/bin/flclash-routerd -config /etc/flclash-router/config.json
+	procd_set_param respawn 3600 5 5
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}

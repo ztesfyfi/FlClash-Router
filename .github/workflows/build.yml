@@ -1,11 +1,14 @@
-name: Build FlClash Router
+name: Build FlClash Router (native Mihomo)
 on:
   push:
-    branches: [main]
+    branches: [main, mihomo-native-poc]
     tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     strategy:
@@ -20,17 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch pinned FlClash Core and Mihomo submodule
-        env:
-          FLCLASH_REF: 3a209900f81149df978c3daa5052bc05b38975d1
-        run: |
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git clone --no-checkout https://github.com/concord-net/FlClash.git upstream
-          git -C upstream checkout "$FLCLASH_REF"
-          git -C upstream submodule update --init --recursive core/Clash.Meta
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.23.x'
+          go-version: '1.27.x'
       - name: Build router host
         env:
           GOOS: linux
@@ -40,24 +35,22 @@ jobs:
         run: |
           mkdir -p dist
           go build -trimpath -ldflags="-s -w" -o dist/flclash-routerd ./cmd/routerd
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.27.x'
-      - name: Build FlClash Go Core
-        working-directory: upstream/core
+      - name: Build native Mihomo
         env:
           GOOS: linux
           GOARCH: ${{ matrix.goarch }}
           GOARM: ${{ matrix.goarm }}
           CGO_ENABLED: '0'
         run: |
+          git clone --depth 1 --branch v1.19.35 https://github.com/MetaCubeX/mihomo.git mihomo-src
+          cd mihomo-src
           go mod download
-          go build -trimpath -ldflags="-s -w" -o ../../dist/flclash-core ./cmd/core
+          go build -trimpath -ldflags="-s -w" -o ../dist/mihomo .
       - name: Package IPK
         run: |
           chmod +x scripts/package.sh
-          scripts/package.sh "${{ matrix.package_arch }}" dist/flclash-routerd dist/flclash-core dist/packages
+          scripts/package.sh "${{ matrix.package_arch }}" dist/flclash-routerd dist/mihomo dist/packages
       - uses: actions/upload-artifact@v4
         with:
-          name: flclash-router-${{ matrix.package_arch }}
+          name: flclash-router-mihomo-${{ matrix.package_arch }}
           path: dist/packages/*.ipk

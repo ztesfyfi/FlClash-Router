@@ -1,0 +1,7 @@
+Package: flclash-router
+Version: 0.1.0
+Depends: libc
+Section: net
+Architecture: all
+Maintainer: ztesfyfi
+Description: FlClash Go Core router host and web management interface

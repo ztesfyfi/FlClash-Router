@@ -4,9 +4,9 @@ START=95
 STOP=10
 start_service() {
 	[ -x /usr/bin/flclash-routerd ] || return 1
-	mkdir -p /etc/flclash-router /var/run/flclash-router
+	mkdir -p /etc/flclash-router
 	[ -f /etc/flclash-router/config.json ] || cat > /etc/flclash-router/config.json <<'EOF'
-{"listen":"127.0.0.1:9099","core_binary":"/usr/bin/flclash-core","core_home":"/etc/flclash-router","core_socket":"/var/run/flclash-router/core.sock","config_file":"/etc/flclash-router/config.yaml","startup_core":false}
+{"listen":"127.0.0.1:9099","mihomo_binary":"/usr/bin/mihomo","mihomo_home":"/etc/flclash-router","config_file":"/etc/flclash-router/config.yaml","controller":"http://127.0.0.1:9090","startup_core":false}
 EOF
 	[ -f /etc/flclash-router/config.yaml ] || cat > /etc/flclash-router/config.yaml <<'EOF'
 mixed-port: 7890

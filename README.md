@@ -4,6 +4,9 @@ ImmortalWrt/OpenWrt router adaptation based on the FlClash Go Core and its Mihom
 
 **Status: Phase 1 development scaffold.** The project contains a headless host adapter for FlClash's length-prefixed Unix-socket IPC, a local management API, a minimal dashboard, procd integration, and multi-architecture CI packaging. Transparent proxy/firewall rules are intentionally not enabled in this milestone.
 
+## Research and roadmap
+- [Competitor architecture research and technical roadmap](docs/REFERENCE-ANALYSIS.md)
+
 ## Architecture
 - Upstream Core: [concord-net/FlClash](https://github.com/concord-net/FlClash), pinned to commit `3a209900f81149df978c3daa5052bc05b38975d1`, with `core/Clash.Meta` submodule.
 - Host adapter: `routerd` launches `flclash-core` and implements the Core's Unix socket IPC protocol.

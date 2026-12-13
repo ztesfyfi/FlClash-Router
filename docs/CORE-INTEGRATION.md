@@ -1,16 +1,9 @@
-# FlClash Core headless host
+# Historical FlClash Core integration notes
 
-The upstream non-Android Core executable accepts a Unix socket path, connects to the host, and exchanges 4-byte little-endian length-prefixed JSON frames. Requests use `MethodCall` envelopes; replies use `MethodResponse`. The host is responsible for the IPC connection.
+This document records the first implementation path, retained for reference only.
 
-This repository implements that host side in `internal/core` and process lifecycle management in `internal/app/supervisor.go`.
+The initial `main` branch used the non-Android FlClash Core executable and a length-prefixed JSON Unix-socket IPC host. The `mihomo-native-poc` branch no longer builds or launches that executable. Its supervisor directly starts native Mihomo with `-d <home>` and `-f <config>`.
 
-Initial startup sequence:
-1. Listen on a private Unix socket.
-2. Launch `flclash-core <socket-path>`.
-3. Send `core.init` with persistent home directory.
-4. Send `config.setup` to parse and apply `config.yaml`.
-5. Send `listener.start` to start configured inbound listeners.
+The old IPC package remains in the source tree temporarily but is not part of the native Mihomo process path. It can be removed after the native branch is validated and selected as the primary implementation.
 
-Closing IPC causes the upstream Core to run its exit cleanup. This first version ignores asynchronous event batches, does not yet pass a TUN file descriptor, and does not install nftables rules. Transparent proxy mode must not be considered supported until the dedicated routing and rollback milestone is complete.
-
-Upstream reference: https://github.com/concord-net/FlClash/tree/3a209900f81149df978c3daa5052bc05b38975d1/core
+Historical upstream reference: https://github.com/concord-net/FlClash/tree/3a209900f81149df978c3daa5052bc05b38975d1/core

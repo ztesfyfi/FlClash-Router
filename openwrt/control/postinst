@@ -1,0 +1,5 @@
+#!/bin/sh
+[ -n "$IPKG_INSTROOT" ] && exit 0
+/etc/init.d/flclash-router enable 2>/dev/null || true
+/etc/init.d/flclash-router start 2>/dev/null || true
+exit 0

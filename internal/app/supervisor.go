@@ -52,7 +52,7 @@ func(s *Supervisor)Start()error{
 func(s *Supervisor)Stop()error{
 	s.mu.Lock();client,cmd,ln,waitCh:=s.client,s.cmd,s.listener,s.waitCh;s.client=nil;s.cmd=nil;s.listener=nil;s.startedAt=time.Time{};s.waitCh=nil;s.mu.Unlock()
 	if client!=nil{_ = client.Call("listener.stop",nil,nil);_ = client.Close()}
-	if cmd!=nil&&cmd.Process!=nil{_ = cmd.Process.Signal(syscall.SIGTERM);if waitCh!=nil{select{case <-waitCh:case <-time.After(3*time.Second):_ = cmd.Process.Kill();<-waitCh}}}
+	if cmd!=nil&&cmd.Process!=nil{if waitCh!=nil{select{case <-waitCh:case <-time.After(4*time.Second):_ = cmd.Process.Kill();<-waitCh}}}
 	if ln!=nil{_ = ln.Close()};_ = os.Remove(s.cfg.CoreSocket);return nil
 }
 func(s *Supervisor)Restart()error{_ = s.Stop();return s.Start()}

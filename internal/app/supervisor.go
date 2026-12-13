@@ -22,6 +22,7 @@ type Supervisor struct {
 	client *coreipc.Client
 	startedAt time.Time
 	lastError string
+	waitCh chan struct{}
 }
 func NewSupervisor(cfg Config)*Supervisor{return &Supervisor{cfg:cfg}}
 func(s *Supervisor)Start()error{
@@ -43,14 +44,15 @@ func(s *Supervisor)Start()error{
 	setup:=map[string]any{"selected-map":map[string]string{},"options":map[string]any{"test-url":"","skip-cert-verify":false,"delay-test-timeout":0,"mitm-capture":false}}
 	if err=client.Call("config.setup",setup,nil);err!=nil{cleanup();return fmt.Errorf("config.setup: %w",err)}
 	if err=client.Call("listener.start",nil,nil);err!=nil{cleanup();return fmt.Errorf("listener.start: %w",err)}
-	s.listener=ln;s.cmd=cmd;s.client=client;s.startedAt=time.Now();s.lastError=""
-	go func(){_ = cmd.Wait();s.mu.Lock();if s.cmd==cmd{s.client=nil;s.cmd=nil;s.startedAt=time.Time{}};s.mu.Unlock()}()
+	s.listener=ln;s.cmd=cmd;s.client=client;s.startedAt=time.Now();s.lastError="";s.waitCh=make(chan struct{})
+	waitCh:=s.waitCh
+	go func(){_ = cmd.Wait();s.mu.Lock();if s.cmd==cmd{s.client=nil;s.cmd=nil;s.listener=nil;s.startedAt=time.Time{}};s.mu.Unlock();close(waitCh)}()
 	return nil
 }
 func(s *Supervisor)Stop()error{
-	s.mu.Lock();client,cmd,ln:=s.client,s.cmd,s.listener;s.client=nil;s.cmd=nil;s.listener=nil;s.startedAt=time.Time{};s.mu.Unlock()
+	s.mu.Lock();client,cmd,ln,waitCh:=s.client,s.cmd,s.listener,s.waitCh;s.client=nil;s.cmd=nil;s.listener=nil;s.startedAt=time.Time{};s.waitCh=nil;s.mu.Unlock()
 	if client!=nil{_ = client.Call("listener.stop",nil,nil);_ = client.Close()}
-	if cmd!=nil&&cmd.Process!=nil{_ = cmd.Process.Signal(syscall.SIGTERM);done:=make(chan struct{});go func(){_ = cmd.Wait();close(done)}();select{case <-done:case <-time.After(3*time.Second):_ = cmd.Process.Kill()}}
+	if cmd!=nil&&cmd.Process!=nil{_ = cmd.Process.Signal(syscall.SIGTERM);if waitCh!=nil{select{case <-waitCh:case <-time.After(3*time.Second):_ = cmd.Process.Kill();<-waitCh}}}
 	if ln!=nil{_ = ln.Close()};_ = os.Remove(s.cfg.CoreSocket);return nil
 }
 func(s *Supervisor)Restart()error{_ = s.Stop();return s.Start()}

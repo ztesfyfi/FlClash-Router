@@ -14,7 +14,7 @@ func fakeMihomo(t *testing.T) string {
 	path := filepath.Join(t.TempDir(), "mihomo")
 	script := `#!/bin/sh
 if [ "$1" = "-t" ]; then
-  case "$(cat "$6" 2>/dev/null)" in
+  case "$(cat "$5" 2>/dev/null)" in
     *invalid*) echo "invalid config" >&2; exit 2 ;;
   esac
   exit 0

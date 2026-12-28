@@ -19,7 +19,7 @@ if [ "$1" = "-t" ]; then
   esac
   exit 0
 fi
-sleep 0.2
+exec sleep 0.2
 `
 	if err := os.WriteFile(path, []byte(script), 0755); err != nil { t.Fatal(err) }
 	return path

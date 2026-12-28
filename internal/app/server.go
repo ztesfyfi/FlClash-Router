@@ -48,7 +48,20 @@ func Run(cfg Config) error {
 	mux.HandleFunc("/", s.index)
 	srv := &http.Server{Addr: cfg.Listen, Handler: headers(mux), ReadHeaderTimeout: 5*time.Second}
 	log.Printf("FlClash-Router dashboard listening on %s", cfg.Listen)
-	return srv.ListenAndServe()
+	ctx, stopSignals := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stopSignals()
+	go func() {
+		<-ctx.Done()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		_ = core.Stop()
+		_ = srv.Shutdown(shutdownCtx)
+	}()
+	err := srv.ListenAndServe()
+	if err == http.ErrServerClosed {
+		return nil
+	}
+	return err
 }
 
 func headers(next http.Handler) http.Handler {

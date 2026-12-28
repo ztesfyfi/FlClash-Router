@@ -15,11 +15,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { goarch: amd64, package_arch: x86_64, goarm: '' }
-          - { goarch: arm64, package_arch: aarch64, goarm: '' }
-          - { goarch: arm, package_arch: arm_cortex-a7, goarm: '7' }
-          - { goarch: mipsle, package_arch: mipsel_24kc, goarm: '' }
-          - { goarch: mips, package_arch: mips_24kc, goarm: '' }
+          - { goarch: amd64, package_arch: x86_64, goarm: '', gomips: '' }
+          - { goarch: arm64, package_arch: aarch64, goarm: '', gomips: '' }
+          - { goarch: arm, package_arch: arm_cortex-a7, goarm: '7', gomips: '' }
+          - { goarch: mipsle, package_arch: mipsel_24kc, goarm: '', gomips: softfloat }
+          - { goarch: mips, package_arch: mips_24kc, goarm: '', gomips: softfloat }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +33,7 @@ jobs:
           GOOS: linux
           GOARCH: ${{ matrix.goarch }}
           GOARM: ${{ matrix.goarm }}
+          GOMIPS: ${{ matrix.gomips }}
           CGO_ENABLED: '0'
         run: |
           mkdir -p dist
